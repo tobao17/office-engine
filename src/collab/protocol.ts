@@ -528,8 +528,12 @@
  *   Excel's (`SUM((A2~3))`) holds the value alone, and a name for such a formula is left out: a copy of before holds
  *   the formula. The names of `LET` and `LAMBDA` in such a file are held as a file of Excel has them (each copy reads
  *   the upload itself)
+ * - 166: cells pasted over rows or columns that somebody deletes at the same moment lose what was to go into those, and
+ *   no more (of cells cut, `from.lost` says what). A copy of before drops the whole paste where the first row or column
+ *   of it is deleted, and else pastes the cells of a deleted one over the next. The formulas of cells copied read the
+ *   cells beside where they go: a copy of before moves what they read by rows put in or deleted beside the cells copied
  */
-export const OPS_REV = 165
+export const OPS_REV = 166
 
 /**
  * The first revision at which rows and columns inserted or deleted in a CSV read in pages are refused before they go to
