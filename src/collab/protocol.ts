@@ -528,8 +528,10 @@
  *   Excel's (`SUM((A2~3))`) holds the value alone, and a name for such a formula is left out: a copy of before holds
  *   the formula. The names of `LET` and `LAMBDA` in such a file are held as a file of Excel has them (each copy reads
  *   the upload itself)
+ * - 166: a font given to a shape or a cell of a slide (`format`) is written for the text of every script (`a:latin`,
+ *   `a:ea` and `a:cs`). A copy of before writes it for Latin text alone
  */
-export const OPS_REV = 165
+export const OPS_REV = 166
 
 /**
  * The first revision at which rows and columns inserted or deleted in a CSV read in pages are refused before they go to

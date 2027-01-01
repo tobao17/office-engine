@@ -147,11 +147,12 @@ function measured(el: HTMLElement, box: HTMLElement, text: TextBody): TextEnd | 
   const shift = (i: number) => (spacedAbove(flow) ? lineShift(text.paras[i], i) : NO_SHIFT)
   const start = placed(el.firstElementChild.getBoundingClientRect(), flow).top - (shift(0).down + shift(0).lead) * scale
   const leading = new Map<Element, { line: number; own: number }>()
-  const leadingOf = (e: Element) => {
+  const leadingOf = (e: Element): { line: number; own: number } => {
     let of = leading.get(e)
     if (!of) {
       const st = win.getComputedStyle(e)
-      leading.set(e, (of = { line: px(st.lineHeight), own: spacedAbove(flow) ? px(st.fontSize) * LINE : Infinity }))
+      // (characters in the font of another script have no line of their own: they stand in that of their run)
+      leading.set(e, (of = st.lineHeight === '0px' ? leadingOf(e.parentElement!) : { line: px(st.lineHeight), own: spacedAbove(flow) ? px(st.fontSize) * LINE : Infinity }))
     }
     return of
   }
