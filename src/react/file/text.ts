@@ -148,6 +148,22 @@ interface Cell {
   of: TableCell
 }
 
+/**
+ * `paras` with the text of whole lines deleted one after the other in the first of them: they are joined to what follows
+ * one at a time, from the last, and would hand on the text of thousands each time. (Not at the edge of a content control:
+ * there it is asked of each line whether it has text, see `resolveMarks`.)
+ */
+function gathered(paras: Paragraph[]): Paragraph[] {
+  const whole = (p: Paragraph | undefined) => p?.end?.k === 'del' && p.runs.every((r) => r.tc?.k === 'del')
+  const on = (i: number) => !paras[i + 1] || paras[i].cc === paras[i + 1].cc
+  const out = [...paras]
+  for (let from = 0, to = 1; from < paras.length; from = to++) {
+    while (whole(paras[to - 1]) && whole(paras[to]) && on(to - 1)) to++
+    if (to - from > 1 && on(to - 1)) for (let i = from; i < to; i++) out[i] = { ...paras[i], runs: i > from ? [] : paras.slice(from, to).flatMap((p) => p.runs) }
+  }
+  return out
+}
+
 /** `blocks` with the paragraphs a tracked deletion of their marks joins, as it reads accepted */
 function joined(blocks: Block[]): Block[] {
   if (!blocks.some((b) => b.t === 'p' && b.end?.k === 'del')) return blocks
@@ -156,10 +172,11 @@ function joined(blocks: Block[]): Block[] {
   // (the text of a heading that goes on as plain text is not bold for having been one: its style said so)
   const plain = (r: Inline): Inline => (r.t === 'text' ? { ...r, s: { ...r.s, b: undefined, i: undefined } } : r)
   const flush = () => {
+    const lines = gathered(run)
     // (nor are the parts of it before a page break, which stay parts and are of the plain text by then)
-    const heads = new Set(run.filter(headingLevel).map((p) => p.runs))
-    const now = resolveMarks(run, (i) => run[i].end!.k === 'del', true, (a, b) => ({ ...a, runs: [...(headingLevel(a) && !headingLevel(b) ? a.runs.map(plain) : a.runs), ...b.runs], end: b.end }))
-    out.push(...now.map((p) => (heads.has(p.runs) && !headingLevel(p) ? { ...p, runs: p.runs.map(plain) } : p)))
+    const heads = new Set(lines.filter(headingLevel).map((p) => p.runs))
+    const now = resolveMarks(lines, (i) => run[i].end!.k === 'del', true, (a, b) => ({ ...a, runs: [...(headingLevel(a) && !headingLevel(b) ? a.runs.map(plain) : a.runs), ...b.runs], end: b.end }))
+    for (const p of now) out.push(heads.has(p.runs) && !headingLevel(p) ? { ...p, runs: p.runs.map(plain) } : p)
     run = []
   }
   for (const b of blocks) {
