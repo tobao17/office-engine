@@ -22,7 +22,8 @@ export function gridOf(t: Table): { cells: GridCell[]; nCols: number; at: (ri: n
       g += Math.max(1, cell.colSpan)
     })
   })
-  const nCols = Math.max(t.cols.length, ...cells.map((c) => c.g + c.cell.colSpan))
+  // (not `Math.max(...)` of them all: a table may have more cells than a call takes arguments)
+  const nCols = cells.reduce((n, c) => Math.max(n, c.g + c.cell.colSpan), t.cols.length)
   const at = (ri: number, g: number) => cells.find((c) => ri >= c.ri && ri < c.ri + c.cell.rowSpan && g >= c.g && g < c.g + c.cell.colSpan)
   return { cells, nCols, at }
 }
@@ -360,7 +361,7 @@ export function placedCells<C extends { colSpan: number; rowSpan: number }>(rows
 
 /** how many columns `rows` are: a row with fewer cells than another can reach further, beside a cell from above (a column span alone does not) */
 export function columnsIn(rows: { colSpan: number; rowSpan: number }[][]): number {
-  let n = Math.max(1, ...rows.map((row) => row.reduce((sum, c) => sum + c.colSpan, 0)))
+  let n = rows.reduce((most, row) => Math.max(most, row.reduce((sum, c) => sum + c.colSpan, 0)), 1)
   placedCells(rows, (_, g) => (n = Math.max(n, g + 1)))
   return n
 }

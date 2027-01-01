@@ -717,7 +717,8 @@ function mdTable(rows: Cell[][], ctx: MdCtx): string {
     }
     return cell.replace(/\\[\s\S]|\|/g, (m) => (m === '|' ? '\\|' : m))
   }).map((r) => r.map((c) => c || ' '))
-  const n = Math.max(...grid.map((r) => r.length))
+  // (not spread into a call: a table may have more rows than a call takes arguments)
+  const n = grid.reduce((most, r) => Math.max(most, r.length), 0)
   const line = (r: string[]) => `| ${Array.from({ length: n }, (_, k) => r[k] ?? ' ').join(' | ')} |`
   return [line(grid[0]), `|${' --- |'.repeat(n)}`, ...grid.slice(1).map(line)].join('\n')
 }

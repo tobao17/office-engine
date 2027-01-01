@@ -2002,6 +2002,9 @@ function flatten(el: XEl, name: string): XEl[] {
 
 // ---------------------------------------------------------------------------
 
+/** the most blocks handed over at once: who takes them may spread them into a call, and a call takes some 60,000 arguments at most */
+const BATCH = 10_000
+
 export interface DocxStreamCallbacks {
   onBlocks(blocks: Block[]): void
   onMeta(meta: DocxMeta): void
@@ -2690,7 +2693,7 @@ export class DocxDocument {
     capture = new Capture(tb, onItem, this.mainPath)
     const flush = () => {
       if (!pending.length) return
-      cb.onBlocks(pending)
+      for (let i = 0; i < pending.length; i += BATCH) cb.onBlocks(pending.slice(i, i + BATCH))
       pending = []
       lastFlush = Date.now()
     }
@@ -2876,13 +2879,15 @@ export class DocxDocument {
     const out: number[] = []
     /** the tables of the file named so far: each stands in one place */
     const named = new Set<number>()
+    // (one at a time: a table may have more cells than a call takes arguments)
+    const add = (pids: number[]) => pids.forEach((pid) => out.push(pid))
     const block = (id: number) => {
-      if (id >= 0) out.push(...(this.newTables.get(id) ?? [id]))
+      if (id >= 0) add(this.newTables.get(id) ?? [id])
       else if (!named.has(id)) {
         named.add(id)
         const { item, nth } = placeOfTable(tableOf(id))
         const t = this.tables.get(item)?.[nth]
-        if (this.itemXml.has(tableOf(id))) out.push(...(this.itemTables.get(tableOf(id)) ?? []))
+        if (this.itemXml.has(tableOf(id))) add(this.itemTables.get(tableOf(id)) ?? [])
         else if (t) paras(item, t.from, t.to)
       }
     }

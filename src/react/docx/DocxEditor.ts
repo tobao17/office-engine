@@ -14,6 +14,7 @@ import { own as ofKey } from '../../core/dict'
 import { unsaid, unseen } from '../../core/docx/marks'
 import { carriedCut, carriedFrom, carriedOnce, carriedPid, carriedPlace } from '../../core/docx/carried'
 import { everyScript, wholeLook } from '../../core/docx/scripts'
+import { spliceIn } from '../../core/splice'
 import { mirrored } from '../../core/docx/styles'
 import { turnedSize } from '../../core/docx/shapes'
 import { cellRoom, columnWidths } from '../../core/docx/table-fit'
@@ -1478,7 +1479,7 @@ export class DocxEditor implements RichHost<Paragraph> {
   private splice(pa: string, count: number, next: Block[]): Block[] {
     const c = this.container(pa)!
     if (!c.cell) {
-      const removed = this.st.blocks.splice(c.at, count, ...next)
+      const removed = spliceIn(this.st.blocks, c.at, count, next)
       if (this.index) {
         if (next.length === count) {
           for (let i = 0; i < removed.length; i++) {
@@ -1501,7 +1502,7 @@ export class DocxEditor implements RichHost<Paragraph> {
     const t = this.st.blocks[bi] as Table
     const oldList = c.list
     const blocks = [...oldList]
-    blocks.splice(c.at, count, ...next)
+    spliceIn(blocks, c.at, count, next)
     if (this.index) {
       for (const b of oldList) this.indexRemoveList(oldList, b)
       for (let i = 0; i < blocks.length; i++) this.indexAdd(blocks, blocks[i], i, `${bi}.${ri}.${ci}.${i}`)
@@ -4381,7 +4382,7 @@ export class DocxEditor implements RichHost<Paragraph> {
       const nested = b.item === undefined ? undefined : this.nested.get(b.item)
       return dressTable(nested ? withNested(b, nested) : b)
     })
-    this.st.blocks.splice(bi, count, ...next)
+    spliceIn(this.st.blocks, bi, count, next)
     this.index = undefined
     this.fresh?.tables.clear()
     this.fresh?.rows.clear()
